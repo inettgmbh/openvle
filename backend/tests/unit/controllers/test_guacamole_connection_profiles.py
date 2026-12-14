@@ -7,7 +7,7 @@ import pytest
 from controllers.guacamole_connection_profiles import (
     CRUDGuacamoleConnectionProfile,
 )
-from core.exceptions import ModelNotFound, ObjectNotFound
+from core.exceptions import ModelFieldNotFound, ModelNotFound, ObjectNotFound
 from models import (
     GuacamoleConnectionProfile,
     ObjectPermission,
@@ -186,6 +186,15 @@ class TestGCPGetGcpsForObject:
         assert len(result["items"]) == 1
         assert result["items"][0].objectType == "Template"
 
+    def test_password_is_not_sortable(self, db_session, sample_template):
+        with pytest.raises(ModelFieldNotFound):
+            self.crud.get_gcps_for_object(
+                objectId=sample_template.id,
+                objectType="Template",
+                db=db_session,
+                sort_by="password",
+            )
+
 
 class TestGCPGetGcpsForObjectAuth:
     def setup_method(self):
@@ -213,6 +222,18 @@ class TestGCPGetGcpsForObjectAuth:
         )
         gcp_ids = [item.id for item in result["items"]]
         assert created_gcp.id in gcp_ids
+
+    def test_password_is_not_sortable(
+        self, db_session, active_user, sample_template
+    ):
+        with pytest.raises(ModelFieldNotFound):
+            self.crud.get_gcps_for_object_auth(
+                request=create_mock_request(active_user),
+                objectId=sample_template.id,
+                objectType="Template",
+                db=db_session,
+                sort_by="password",
+            )
 
     def test_excludes_profiles_without_permission(
         self, db_session, active_user, system_user, sample_template

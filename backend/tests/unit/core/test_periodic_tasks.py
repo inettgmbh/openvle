@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import date, datetime, timedelta, timezone
+from unittest.mock import MagicMock
 
 from models import (
     Event,
@@ -326,6 +327,156 @@ class TestEventsPeriodic:
         result = events_periodic()
         assert result is True
         assert event.id in started_events
+
+    def _run_pre_start(
+        self,
+        db_session,
+        system_user,
+        event_statuses,
+        sample_course,
+        monkeypatch,
+        days_until_rollout,
+        mail_sent=False,
+    ):
+        """
+        Runs events_periodic for a Geplant event whose roll-out date
+        (dateStart - prep days) is days_until_rollout from today. Returns
+        the mail action slugs created and the events started.
+        """
+        _patch_periodic_session(monkeypatch, db_session)
+        task = _make_task(db_session, system_user)
+        _make_subtask(
+            db_session,
+            system_user,
+            task,
+            action="periodic_update",
+            job_id="core_events_periodic",
+        )
+
+        from controllers.events import CRUDEvent
+        from controllers.mails import CRUDMail
+        from core.periodic_tasks import events_periodic, settings
+
+        date_start = date.today() + timedelta(
+            days=settings.events_start_prep_time_days + days_until_rollout
+        )
+        event = _make_event(
+            db_session,
+            system_user,
+            event_statuses,
+            sample_course,
+            "Geplant",
+            date_start,
+            date_start + timedelta(days=5),
+        )
+        if mail_sent:
+            _make_mail_objects(
+                db_session, system_user, event.id, "events_pre_start"
+            )
+
+        mails = []
+        started = []
+        monkeypatch.setattr(
+            CRUDEvent,
+            "get_event_admin",
+            lambda self, db, id: [MagicMock(user_id=system_user.id)],
+        )
+        monkeypatch.setattr(
+            CRUDMail,
+            "create_system_mail",
+            lambda self, mail_action_slug, **kwargs: mails.append(
+                mail_action_slug
+            ),
+        )
+        monkeypatch.setattr(
+            CRUDEvent,
+            "actions_start",
+            lambda self, db, request, id: started.append(id),
+        )
+
+        assert events_periodic() is True
+        return mails, started
+
+    def test_geplant_pre_start_mail_on_rollout_day(
+        self,
+        db_session,
+        system_user,
+        event_statuses,
+        sample_course,
+        monkeypatch,
+    ):
+        """Geplant event on its roll-out date -> events_pre_start mail."""
+        mails, started = self._run_pre_start(
+            db_session,
+            system_user,
+            event_statuses,
+            sample_course,
+            monkeypatch,
+            days_until_rollout=0,
+        )
+        assert mails == ["events_pre_start"]
+        assert started == []
+
+    def test_geplant_no_pre_start_mail_day_before(
+        self,
+        db_session,
+        system_user,
+        event_statuses,
+        sample_course,
+        monkeypatch,
+    ):
+        """Geplant event one day before its roll-out date -> no mail."""
+        mails, started = self._run_pre_start(
+            db_session,
+            system_user,
+            event_statuses,
+            sample_course,
+            monkeypatch,
+            days_until_rollout=1,
+        )
+        assert mails == []
+        assert started == []
+
+    def test_geplant_pre_start_mail_sent_once(
+        self,
+        db_session,
+        system_user,
+        event_statuses,
+        sample_course,
+        monkeypatch,
+    ):
+        """Geplant event with a pre-start mail already sent -> no new mail."""
+        mails, started = self._run_pre_start(
+            db_session,
+            system_user,
+            event_statuses,
+            sample_course,
+            monkeypatch,
+            days_until_rollout=0,
+            mail_sent=True,
+        )
+        assert mails == []
+        assert started == []
+
+    def test_geplant_rollout_day_after_mail(
+        self,
+        db_session,
+        system_user,
+        event_statuses,
+        sample_course,
+        monkeypatch,
+    ):
+        """Geplant event one day past its roll-out date -> started, no mail."""
+        mails, started = self._run_pre_start(
+            db_session,
+            system_user,
+            event_statuses,
+            sample_course,
+            monkeypatch,
+            days_until_rollout=-1,
+        )
+        assert mails == []
+        assert len(started) == 1
 
     def test_aktiv_too_early(
         self,

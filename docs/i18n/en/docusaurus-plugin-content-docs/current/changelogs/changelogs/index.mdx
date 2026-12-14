@@ -11,6 +11,30 @@ tags:
 
 This page documents the changes between OpenVLE releases. The full technical changelog is available on [GitHub](https://github.com/inettgmbh/openvle/blob/main/CHANGELOG.md).
 
+## 1.1.1 (2026-12-14)
+
+### 🐛 Bug Fixes
+
+- **`BACKEND_PROXY_IPS` is evaluated.** The value from `.env` now reaches the backend container. The backend only trusts the `X-Forwarded-*` headers when the request comes from one of the listed addresses. Without a value it stays at `*`. The variable is passed in the release's `docker-compose.yml`: take over the new file or add the line `BACKEND_PROXY_IPS: ${BACKEND_PROXY_IPS:-*}` under `environment` of the backend service. Check the value before the update, see [Configuration reference](../../admin/install/configuration.mdx#general).
+- Deactivated users can no longer log in through LDAP.
+- The advance mail to the people responsible for an event is sent on the day the event is rolled out. Until now it was never sent.
+- Backend, workers and scheduler run the database migrations at start. One service migrates, the others wait for it.
+- Markdown in descriptions, mails, mail templates and policies is sanitized before it is displayed. Embedded HTML can no longer inject scripts, event handlers, forms, `<style>` elements or inline styles.
+- Fields that hold credentials can neither be searched nor sorted in lists. Changes that contain such fields are not written to the change log, and it only records changes that were actually applied. Wildcards such as `%` and `_` in a search term are matched literally.
+- Dependencies with known vulnerabilities updated, among them python-multipart, Starlette, Authlib, pymongo, axios and vue-i18n.
+- New page [Security](../../admin/operations/security.md): how to report vulnerabilities, supported versions and security updates.
+
+## 1.1.0 (2026-11-06)
+
+### 🎉 Features
+
+- Environments, VM templates and events that are still in use cannot be deleted. The interface points this out before deleting.
+- The high availability (HA) state of a VM is shown in the detail view and can be managed there.
+- The CSV user import lets you choose whether the name is taken from one column or from first and last name.
+- Passwords are checked against the password rules in the system settings.
+- Consistent length limits for input fields in all forms.
+- More detailed API documentation (Swagger and ReDoc).
+
 ## 1.0.0 (2026-05-08)
 
 ### ⚠ Breaking Changes

@@ -122,6 +122,7 @@ services:
     restart: unless-stopped
     environment:
       SERVICE_ROLE: backend
+      BACKEND_PROXY_IPS: ${BACKEND_PROXY_IPS:-*}
     volumes:
       - ./.env:/usr/src/.env:ro
     networks:

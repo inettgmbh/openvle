@@ -1,10 +1,8 @@
-<template>
-  <div v-if="compiledMarkdown" :innerHTML="compiledMarkdown"></div>
-</template>
-
 <script setup>
 import { marked } from 'marked'
-import { ref, watch } from 'vue'
+import { computed } from 'vue'
+
+import { sanitizeHtml } from '@/utils/sanitizeHtml'
 
 const props = defineProps({
   markdownText: {
@@ -14,15 +12,11 @@ const props = defineProps({
   },
 })
 
-const compiledMarkdown = ref('')
-
-watch(
-  () => props.markdownText,
-  (newVal) => {
-    if (newVal) {
-      compiledMarkdown.value = marked(newVal)
-    }
-  },
-  { immediate: true },
+const compiledMarkdown = computed(() =>
+  props.markdownText ? sanitizeHtml(marked(props.markdownText)) : '',
 )
 </script>
+
+<template>
+  <div v-if="compiledMarkdown" :innerHTML="compiledMarkdown"></div>
+</template>

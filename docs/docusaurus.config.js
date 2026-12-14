@@ -179,6 +179,10 @@ const config = {
                 label: 'Datenschutz',
                 href: 'https://www.inett.de/datenschutz',
               },
+              {
+                label: 'Sicherheit',
+                to: '/docs/admin/operations/security',
+              },
             ],
           },
         ],

@@ -11,6 +11,30 @@ tags:
 
 Diese Seite dokumentiert die Änderungen zwischen den OpenVLE-Releases. Das vollständige technische Changelog findest du auf [GitHub](https://github.com/inettgmbh/openvle/blob/main/CHANGELOG.md).
 
+## 1.1.1 (2026-12-14)
+
+### 🐛 Fehlerbehebungen
+
+- **`BACKEND_PROXY_IPS` wird ausgewertet.** Der Wert aus der `.env` kommt jetzt im Backend-Container an. Das Backend vertraut den Headern `X-Forwarded-*` nur, wenn die Anfrage von einer der eingetragenen Adressen kommt. Ohne Eintrag bleibt es bei `*`. Die Übergabe steht in der `docker-compose.yml` des Release: Übernimm die neue Datei oder ergänze im Backend-Dienst unter `environment` die Zeile `BACKEND_PROXY_IPS: ${BACKEND_PROXY_IPS:-*}`. Prüfe den Wert vor dem Update, siehe [Konfigurationsreferenz](../../admin/install/configuration.mdx#general).
+- Deaktivierte Benutzer können sich nicht mehr über LDAP anmelden.
+- Die Vorab-Mail an die Verantwortlichen einer Veranstaltung wird am Tag des Ausrollens verschickt. Bisher kam sie nie an.
+- Backend, Worker und Scheduler führen beim Start die Datenbank-Migrationen aus. Ein Dienst migriert, die anderen warten auf ihn.
+- Markdown in Beschreibungen, Mails, Mail-Vorlagen und Richtlinien wird vor der Anzeige bereinigt. Eingebettetes HTML kann keine Skripte, Event-Handler, Formulare, `<style>`-Elemente oder Inline-Stile mehr einschleusen.
+- Felder mit Zugangsdaten lassen sich in Listen weder durchsuchen noch sortieren. Änderungen, die solche Felder enthalten, landen nicht im Änderungsprotokoll, und es hält nur noch Änderungen fest, die tatsächlich übernommen wurden. Platzhalter wie `%` und `_` im Suchbegriff werden wörtlich gesucht.
+- Abhängigkeiten mit bekannten Sicherheitslücken aktualisiert, unter anderem python-multipart, Starlette, Authlib, pymongo, axios und vue-i18n.
+- Neue Seite [Sicherheit](../../admin/operations/security.md): Meldeweg für Schwachstellen, unterstützte Versionen und Sicherheitsupdates.
+
+## 1.1.0 (2026-11-06)
+
+### 🎉 Features
+
+- Umgebungen, VM-Vorlagen und Veranstaltungen, die noch verwendet werden, können nicht gelöscht werden. Die Oberfläche weist vor dem Löschen darauf hin.
+- Hochverfügbarkeit (HA) einer VM wird in der Detailansicht angezeigt und kann dort verwaltet werden.
+- Beim CSV-Import von Benutzern lässt sich wählen, ob der Name aus einer Spalte oder aus Vor- und Nachname gebildet wird.
+- Passwörter werden gegen die Passwortregeln der Systemeinstellungen geprüft.
+- Einheitliche Längenbegrenzungen für Eingabefelder in allen Formularen.
+- Ausführlichere API-Dokumentation (Swagger und ReDoc).
+
 ## 1.0.0 (2026-05-08)
 
 ### ⚠ Breaking Changes

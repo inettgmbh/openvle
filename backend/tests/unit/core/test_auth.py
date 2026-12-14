@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import datetime, timezone
+from unittest.mock import MagicMock
 
 import pytest
 from core.auth import (
@@ -232,6 +233,59 @@ class TestAuthenticate:
 
         with pytest.raises(BadRequestError):
             authenticate(username="inactive", password=password, db=db_session)
+
+    def _ldap_user(self, db_session, system_user, status):
+        now = datetime.now(timezone.utc)
+        user = User(
+            id=uuid.uuid4(),
+            username="ldapuser",
+            email="ldapuser@example.com",
+            name="LDAP User",
+            status=status,
+            locale="de_DE",
+            createdAt=now,
+            updatedAt=now,
+            createdById=system_user.id,
+            updatedById=system_user.id,
+        )
+        db_session.add(user)
+        db_session.flush()
+
+    def test_valid_ldap_credentials(self, db_session, system_user, monkeypatch):
+        self._ldap_user(db_session, system_user, "Active")
+        monkeypatch.setattr("core.auth.settings.ldap_enabled", True)
+        monkeypatch.setattr("core.auth.ldap_connect", MagicMock())
+
+        result = authenticate(
+            username="ldapuser", password="ldappass", db=db_session
+        )
+        assert result.username == "ldapuser"
+
+    def test_inactive_ldap_user_raises_bad_request(
+        self, db_session, system_user, monkeypatch
+    ):
+        self._ldap_user(db_session, system_user, "Deactivated")
+        monkeypatch.setattr("core.auth.settings.ldap_enabled", True)
+        monkeypatch.setattr("core.auth.ldap_connect", MagicMock())
+
+        with pytest.raises(BadRequestError):
+            authenticate(
+                username="ldapuser", password="ldappass", db=db_session
+            )
+
+    def test_failed_ldap_bind_raises_incorrect_credentials(
+        self, db_session, system_user, monkeypatch
+    ):
+        self._ldap_user(db_session, system_user, "Active")
+        monkeypatch.setattr("core.auth.settings.ldap_enabled", True)
+        monkeypatch.setattr(
+            "core.auth.ldap_connect", MagicMock(return_value=None)
+        )
+
+        with pytest.raises(IncorrectCredentials):
+            authenticate(
+                username="ldapuser", password="wrongpass", db=db_session
+            )
 
 
 class TestEnrollment:

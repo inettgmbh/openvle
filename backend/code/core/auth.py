@@ -150,11 +150,10 @@ def authenticate(
         if not settings.ldap_enabled:
             raise IncorrectCredentials()
         # Check if user exists in LDAP
-        ldap_connection = ldap_connect(username=username, password=password)
-        if ldap_connection:
-            return user
+        if not ldap_connect(username=username, password=password):
+            raise IncorrectCredentials()
     # If the User exists in the MariaDB, verify password against MariaDB
-    if user and not verify_password(password, user.hashed_password):
+    elif not verify_password(password, user.hashed_password):
         raise IncorrectCredentials()
     # Check if user is active
     if user.status != "Active":  # type: ignore

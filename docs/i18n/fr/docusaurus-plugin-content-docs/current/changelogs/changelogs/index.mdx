@@ -11,6 +11,30 @@ tags:
 
 Cette page documente les changements entre les versions d'OpenVLE. Le changelog technique complet est disponible sur [GitHub](https://github.com/inettgmbh/openvle/blob/main/CHANGELOG.md).
 
+## 1.1.1 (2026-12-14)
+
+### 🐛 Corrections
+
+- **`BACKEND_PROXY_IPS` est évalué.** La valeur du fichier `.env` parvient désormais au conteneur backend. Le backend ne fait confiance aux en-têtes `X-Forwarded-*` que si la requête provient de l'une des adresses indiquées. Sans valeur, `*` reste en vigueur. La variable est transmise dans le `docker-compose.yml` de la version : reprenez le nouveau fichier ou ajoutez la ligne `BACKEND_PROXY_IPS: ${BACKEND_PROXY_IPS:-*}` sous `environment` du service backend. Vérifiez la valeur avant la mise à jour, voir [Référence de configuration](../../admin/install/configuration.mdx#general).
+- Les utilisateurs désactivés ne peuvent plus se connecter via LDAP.
+- Le mail préalable aux responsables d'un événement est envoyé le jour du déploiement de l'événement. Jusqu'ici, il n'était jamais envoyé.
+- Le backend, les workers et le planificateur exécutent les migrations de la base de données au démarrage. Un service migre, les autres l'attendent.
+- Le Markdown des descriptions, mails, modèles de mail et politiques est nettoyé avant l'affichage. Le HTML intégré ne peut plus injecter de scripts, de gestionnaires d'événements, de formulaires, d'éléments `<style>` ni de styles en ligne.
+- Les champs contenant des identifiants ne peuvent plus être recherchés ni triés dans les listes. Les modifications contenant de tels champs ne sont pas inscrites dans le journal des modifications, qui ne consigne plus que les modifications effectivement appliquées. Les caractères génériques comme `%` et `_` dans un terme de recherche sont recherchés littéralement.
+- Mise à jour des dépendances présentant des vulnérabilités connues, notamment python-multipart, Starlette, Authlib, pymongo, axios et vue-i18n.
+- Nouvelle page [Sécurité](../../admin/operations/security.md) : signalement des vulnérabilités, versions prises en charge et mises à jour de sécurité.
+
+## 1.1.0 (2026-11-06)
+
+### 🎉 Nouveautés
+
+- Les environnements, modèles de VM et événements encore utilisés ne peuvent pas être supprimés. L'interface le signale avant la suppression.
+- L'état de haute disponibilité (HA) d'une VM est affiché dans la vue détaillée et peut y être géré.
+- L'import CSV des utilisateurs permet de choisir si le nom provient d'une seule colonne ou du prénom et du nom.
+- Les mots de passe sont vérifiés par rapport aux règles de mot de passe des paramètres système.
+- Limites de longueur uniformes pour les champs de saisie dans tous les formulaires.
+- Documentation de l'API plus détaillée (Swagger et ReDoc).
+
 ## 1.0.0 (2026-05-08)
 
 ### ⚠ Modifications majeures

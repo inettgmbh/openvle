@@ -183,6 +183,12 @@ Bug reports, feature requests, and code contributions are welcome. See [`CONTRIB
 
 ---
 
+## Security
+
+Please report vulnerabilities to [security@inett.de](mailto:security@inett.de), not as a public issue. See [`SECURITY.md`](SECURITY.md) for scope and supported versions.
+
+---
+
 ## License
 
 OpenVLE is licensed under the [GNU Affero General Public License v3.0](https://www.gnu.org/licenses/agpl-3.0.html). The AGPL grants you the right to use, modify, and distribute the software, with provisions covering modified versions, source availability, and network use.

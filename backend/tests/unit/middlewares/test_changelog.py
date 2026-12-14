@@ -38,6 +38,17 @@ class TestChangelogMiddleware:
 
         return request
 
+    async def _run(self, middleware, request, error=None):
+        """Run the dependency around a route, raising `error` in the route."""
+        dependency = middleware(request)
+        await anext(dependency)
+        if error:
+            with pytest.raises(type(error)):
+                await dependency.athrow(error)
+            return
+        with pytest.raises(StopAsyncIteration):
+            await anext(dependency)
+
     @pytest.mark.anyio
     async def test_skips_get_request(self, monkeypatch):
         """GET method results in no changelog being created."""
@@ -49,8 +60,7 @@ class TestChangelogMiddleware:
         middleware = self._make_middleware()
         request = self._make_mock_request(method="GET")
 
-        result = await middleware(request)
-        assert result is None
+        await self._run(middleware, request)
         mock_session.add.assert_not_called()
 
     @pytest.mark.anyio
@@ -64,8 +74,7 @@ class TestChangelogMiddleware:
         middleware = self._make_middleware()
         request = self._make_mock_request(method="DELETE")
 
-        result = await middleware(request)
-        assert result is None
+        await self._run(middleware, request)
         mock_session.add.assert_not_called()
 
     @pytest.mark.anyio
@@ -83,8 +92,7 @@ class TestChangelogMiddleware:
             body={"name": "New Vendor"},
         )
 
-        result = await middleware(request)
-        assert result is None
+        await self._run(middleware, request)
         mock_session.add.assert_not_called()
 
     @pytest.mark.anyio
@@ -117,7 +125,7 @@ class TestChangelogMiddleware:
             user_id=system_user.id,
         )
 
-        await middleware(request)
+        await self._run(middleware, request)
 
         # Verify a Changelog was committed
         from models.changelog import Changelog
@@ -143,9 +151,67 @@ class TestChangelogMiddleware:
             body={"hashed_password": "newhash"},
         )
 
-        result = await middleware(request)
-        assert result is None
+        await self._run(middleware, request)
         mock_session.add.assert_not_called()
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {"name": "x", "twoFactorSecret": "x"},
+            {"resetToken": str(uuid.uuid4())},
+            {"mailValidateToken": str(uuid.uuid4())},
+            {"password": "secret"},
+            ["not", "an", "object"],
+        ],
+    )
+    async def test_skips_bodies_with_credentials(self, monkeypatch, body):
+        """A body naming any credential field is never recorded."""
+        mock_session = MagicMock()
+        monkeypatch.setattr(
+            "middlewares.changelog.SessionLocal", lambda: mock_session
+        )
+
+        middleware = self._make_middleware()
+        request = self._make_mock_request(
+            method="PUT",
+            path_params={"id": str(uuid.uuid4())},
+            body=body,
+        )
+
+        await self._run(middleware, request)
+        mock_session.get.assert_not_called()
+        mock_session.add.assert_not_called()
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("key", ["__dict__", "__class__", "metadata"])
+    async def test_skips_unmapped_attributes(
+        self, monkeypatch, db_session, system_user, key
+    ):
+        """Unmapped names never pull object state into the log."""
+        from middlewares.changelog import ChangelogMiddleware
+        from models import User
+        from models.changelog import Changelog
+
+        monkeypatch.setattr(
+            "middlewares.changelog.SessionLocal", lambda: db_session
+        )
+
+        request = self._make_mock_request(
+            method="PUT",
+            path_params={"id": str(system_user.id)},
+            body={"name": "Changed", key: 0},
+            user_id=system_user.id,
+        )
+
+        await self._run(ChangelogMiddleware(User), request)
+
+        changelogs = (
+            db_session.query(Changelog)
+            .filter(Changelog.objectId == system_user.id)
+            .all()
+        )
+        assert changelogs == []
 
     @pytest.mark.anyio
     async def test_skips_when_no_changes(
@@ -177,7 +243,7 @@ class TestChangelogMiddleware:
             user_id=system_user.id,
         )
 
-        await middleware(request)
+        await self._run(middleware, request)
 
         from models.changelog import Changelog
 
@@ -219,4 +285,47 @@ class TestChangelogMiddleware:
         )
 
         # Should not raise - returns early on AttributeError
-        await middleware(request)
+        await self._run(middleware, request)
+
+    @pytest.mark.anyio
+    async def test_skips_failed_route(
+        self, monkeypatch, db_session, system_user
+    ):
+        """A route that raises leaves no changelog row."""
+        from core.exceptions import PermissionDenied
+
+        now = datetime.now(timezone.utc)
+        vendor = Vendor(
+            id=uuid.uuid4(),
+            name="Old Name",
+            description="Old Desc",
+            createdAt=now,
+            updatedAt=now,
+            createdById=system_user.id,
+            updatedById=system_user.id,
+        )
+        db_session.add(vendor)
+        db_session.flush()
+
+        monkeypatch.setattr(
+            "middlewares.changelog.SessionLocal", lambda: db_session
+        )
+
+        middleware = self._make_middleware()
+        request = self._make_mock_request(
+            method="PUT",
+            path_params={"id": str(vendor.id)},
+            body={"name": "New Name"},
+            user_id=system_user.id,
+        )
+
+        await self._run(middleware, request, error=PermissionDenied())
+
+        from models.changelog import Changelog
+
+        changelogs = (
+            db_session.query(Changelog)
+            .filter(Changelog.objectId == vendor.id)
+            .all()
+        )
+        assert len(changelogs) == 0

@@ -55,7 +55,7 @@ Open an issue and include:
 - Your environment if it might matter (browser, OS, Proxmox version, etc.).
 
 If you suspect a security issue, please **do not open a public issue**.
-Email [support@inett.de](mailto:support@inett.de) instead.
+Report it as described in [`SECURITY.md`](SECURITY.md).
 
 ## Suggesting features
 

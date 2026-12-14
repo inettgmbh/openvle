@@ -21,6 +21,21 @@ def sample_document(db_session, system_user):
     )
 
 
+class TestUploadDocument:
+    """POST /documents/{id}/upload -- multipart file upload."""
+
+    def test_multipart_body_passes_the_change_log(
+        self, client, auth_headers, sample_document
+    ):
+        """The change log dependency must not break on a consumed form body."""
+        resp = client.post(
+            f"{API}/documents/{sample_document.id}/upload",
+            files={"file": ("notes.txt", b"content", "text/plain")},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 403
+
+
 class TestCreateDocument:
     """POST /documents/ -- create a new document."""
 

@@ -142,6 +142,28 @@ class TestGetUsers:
                 f"Sensitive fields leaked in GET /users/ response: {leaked}"
             )
 
+    @pytest.mark.parametrize(
+        "params",
+        [
+            {"search_field": "hashed_password", "search_value": "$2b$"},
+            {"search_field": "resetToken", "search_value": str(uuid.uuid4())},
+            {"sort_by": "hashed_password"},
+            {"sort_by": "twoFactorSecret"},
+        ],
+    )
+    def test_credential_fields_not_searchable_or_sortable(
+        self,
+        client,
+        auth_headers,
+        mock_permission_allow,
+        sample_user,
+        params,
+    ):
+        """Credentials never act as a search or sort oracle."""
+        resp = client.get(f"{API}/users/", headers=auth_headers, params=params)
+        assert resp.status_code == 422
+        assert resp.json()["error_code"] == "MODEL_FIELD_NOT_FOUND"
+
     def test_unauthenticated_returns_401(self, client):
         resp = client.get(f"{API}/users/")
         assert resp.status_code in (401, 403)

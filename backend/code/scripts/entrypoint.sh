@@ -25,11 +25,14 @@ if [ -n "$SENTRY_RELEASE_BACKEND" ]; then
 fi
 
 echo "[entrypoint] Starting service: $SERVICE_ROLE"
+# Workers and the scheduler read tables and settings rows a migration may
+# create, so every service runs the migrations before it starts. migrate.py
+# holds a lock: one service migrates, the others wait for it.
+echo "[entrypoint] Running database migrations..."
+python migrate.py
+echo "[entrypoint] Migrations complete."
 case "$SERVICE_ROLE" in
     backend)
-        echo "[entrypoint] Running database migrations..."
-        python migrate.py
-        echo "[entrypoint] Migrations complete."
         if [ -n "$SEED_FIXTURES_PROFILE" ]; then
             echo "[entrypoint] Seeding fixtures (profile: $SEED_FIXTURES_PROFILE)..."
             python -m scripts.seed_fixtures --profile "$SEED_FIXTURES_PROFILE"

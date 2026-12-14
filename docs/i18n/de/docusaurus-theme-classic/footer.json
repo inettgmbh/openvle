@@ -43,6 +43,10 @@
     "message": "Datenschutz",
     "description": "The label of footer link with label=Datenschutz linking to https://www.inett.de/datenschutz"
   },
+  "link.item.label.Sicherheit": {
+    "message": "Sicherheit",
+    "description": "The label of footer link with label=Sicherheit linking to /docs/admin/operations/security"
+  },
   "copyright": {
     "message": "Copyright © 2026 inett GmbH. OpenVLE — souverän, Open Source, aus Europa.",
     "description": "The footer copyright"

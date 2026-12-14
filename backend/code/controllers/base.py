@@ -33,6 +33,7 @@ from core.exceptions import (
     PaginationZeroPageError,
 )
 from core.pagination import paginate
+from core.search import SENSITIVE_FIELDS
 from middlewares.i18n import _
 from models import ObjectPermission, Tag
 from models.associations import user_role_association_table
@@ -240,16 +241,10 @@ class CRUDBase(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
             raise PaginationZeroPageError()
         self.skip = page * limit - limit
 
-        if parent_model:
-            # Check if the provided sort_by attribute exists for the given model
-            if not hasattr(parent_model, sort_by):
-                raise ModelFieldNotFound(
-                    field_name=sort_by, model_name=parent_model.__name__
-                )
-        # Check if the provided sort_by attribute exists for the given model
-        elif not hasattr(self.model, sort_by):
+        sort_model = parent_model or self.model
+        if sort_by in SENSITIVE_FIELDS or not hasattr(sort_model, sort_by):
             raise ModelFieldNotFound(
-                field_name=sort_by, model_name=self.model.__name__
+                field_name=sort_by, model_name=sort_model.__name__
             )
 
     # Handles model_query searches for get_multi methods
@@ -262,18 +257,18 @@ class CRUDBase(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
     ):
         search_model = self.model if search_model is None else search_model
         if search_field and search_value:
-            # Check if the provided search_field attribute exists for the given model
-            if not hasattr(search_model, search_field):
+            if search_field in SENSITIVE_FIELDS or not hasattr(
+                search_model, search_field
+            ):
                 raise ModelFieldNotFound(
                     field_name=search_field, model_name=search_model.__name__
                 )
             col_type = getattr(search_model, search_field).prop.columns[0].type
             # check if attribute is a string
             if isinstance(col_type, String):
-                # for string fields use ilike for search
                 model_query = model_query.filter(
-                    getattr(search_model, search_field).ilike(
-                        f"%{search_value}%"
+                    getattr(search_model, search_field).icontains(
+                        search_value, autoescape=True
                     )
                 )
             # check if attribute is a UUID

@@ -1,0 +1,7 @@
+Contact: mailto:security@inett.de
+Policy: https://www.inett.de/sicherheitsluecken-melden
+Policy: https://www.inett.de/report-security-vulnerabilities
+Policy: https://docs.openvle.org/docs/admin/operations/security/
+Preferred-Languages: de, en
+Canonical: https://docs.openvle.org/.well-known/security.txt
+Expires: 2027-09-01T00:00:00.000Z

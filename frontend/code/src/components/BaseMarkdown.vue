@@ -14,6 +14,7 @@ import screenfull from 'screenfull'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { useStyleStore } from '@/stores/style'
+import { sanitizeHtml } from '@/utils/sanitizeHtml'
 
 const props = defineProps({
   modelValue: {
@@ -79,6 +80,7 @@ const componentProps = computed(() => {
       'no-mermaid': true,
       theme: useStyleStore().darkMode ? 'dark' : 'light',
       language: 'en-US',
+      sanitize: sanitizeHtml,
     }
   }
 
@@ -97,6 +99,7 @@ const componentProps = computed(() => {
     'scroll-auto': true,
     'show-toolbar-name': false,
     theme: useStyleStore().darkMode ? 'dark' : 'light',
+    sanitize: sanitizeHtml,
     'toolbars-exclude': [
       'image',
       'mermaid',

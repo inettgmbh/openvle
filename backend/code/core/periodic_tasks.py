@@ -91,19 +91,10 @@ def events_periodic():
                     PRE_START_EVENT_DATE = event.dateStart - timedelta(
                         days=settings.events_start_prep_time_days
                     )
-                    PRE_START_EVENT_DATE = PRE_START_EVENT_DATE
                     # Case: Too early to start
-                    if today < PRE_START_EVENT_DATE:
-                        # Calculate when the pre-start notification should be sent
-                        pre_start_notif_date = event.dateStart - timedelta(
-                            days=settings.events_start_prep_time_days
-                        )
-                        # Check if today is in the range from pre_start_notif_date to EVENT_START_DATE
-                        if (
-                            pre_start_notif_date
-                            <= today
-                            <= PRE_START_EVENT_DATE
-                        ):
+                    if today <= PRE_START_EVENT_DATE:
+                        # Send the pre-start notification on the roll-out date
+                        if today == PRE_START_EVENT_DATE:
                             # Check if any events_pre_start Mails were already sent successfully
                             eps_mail = check_for_event_mail_simple(
                                 db=db,

@@ -1,6 +1,6 @@
 {
   "name": "openvle-docs",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "OpenVLE Documentation",
   "homepage": "https://docs.openvle.org",
@@ -45,10 +45,10 @@
     "format": "prettier --check src/ docs/ i18n/"
   },
   "dependencies": {
-    "@docusaurus/core": "3.10.0",
-    "@docusaurus/plugin-client-redirects": "3.10.0",
-    "@docusaurus/preset-classic": "3.10.0",
-    "@docusaurus/theme-mermaid": "3.10.0",
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/plugin-client-redirects": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@docusaurus/theme-mermaid": "3.10.2",
     "@mdx-js/react": "^3.0.0",
     "clsx": "^2.0.0",
     "docusaurus-lunr-search": "^3.4.0",
@@ -57,9 +57,9 @@
     "react-dom": "^18.0.0"
   },
   "devDependencies": {
-    "@docusaurus/eslint-plugin": "3.10.0",
-    "@docusaurus/module-type-aliases": "3.10.0",
-    "@docusaurus/types": "3.10.0",
+    "@docusaurus/eslint-plugin": "3.10.2",
+    "@docusaurus/module-type-aliases": "3.10.2",
+    "@docusaurus/types": "3.10.2",
     "@eslint/compat": "^1.2.0",
     "eslint": "^9.12.0",
     "eslint-config-prettier": "^10.0.0",
@@ -68,7 +68,8 @@
     "prettier": "^3.3.3"
   },
   "overrides": {
-    "@typescript-eslint/utils": "^8.0.0"
+    "@typescript-eslint/utils": "^8.0.0",
+    "mermaid": "^11.16.1"
   },
   "prettier": {
     "semi": false,

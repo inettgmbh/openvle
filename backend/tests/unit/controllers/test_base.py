@@ -17,7 +17,7 @@ from core.exceptions import (
     PaginationLimitError,
     PaginationZeroPageError,
 )
-from models import Course, Event, ObjectPermission, Template
+from models import Course, Event, ObjectPermission, Template, User
 from models.associations import (
     course_template_association_table,
     user_role_association_table,
@@ -188,6 +188,42 @@ class TestCRUDBaseGetMulti:
                 page=1,
                 search_field="guacamole",
                 search_value="notabool",
+            )
+
+    def test_get_multi_search_treats_wildcards_literally(
+        self, db_session, system_user
+    ):
+        self._create_courses(db_session, system_user, 3)
+        for value in ("%", "Course_00"):
+            result = self.crud.get_multi(
+                db_session,
+                limit=10,
+                page=1,
+                search_field="name",
+                search_value=value,
+            )
+            assert result["pageDetails"]["totalCount"] == 0, value
+
+    @pytest.mark.parametrize(
+        "field", ["hashed_password", "twoFactorSecret", "resetToken"]
+    )
+    def test_get_multi_rejects_sensitive_search_field(self, db_session, field):
+        with pytest.raises(ModelFieldNotFound):
+            CRUDBase(User).get_multi(
+                db_session,
+                limit=10,
+                page=1,
+                search_field=field,
+                search_value="$2b$",
+            )
+
+    @pytest.mark.parametrize(
+        "field", ["hashed_password", "twoFactorSecret", "mailValidateToken"]
+    )
+    def test_get_multi_rejects_sensitive_sort_field(self, db_session, field):
+        with pytest.raises(ModelFieldNotFound):
+            CRUDBase(User).get_multi(
+                db_session, limit=10, page=1, sort_by=field
             )
 
     def test_get_multi_empty_result(self, db_session, system_user):

@@ -209,6 +209,49 @@ class TestUpdateVendor:
         resp = client.put(f"{API}/vendors/{fake_id}", json=payload)
         assert resp.status_code in (401, 403)
 
+    def test_update_writes_changelog(
+        self,
+        client,
+        auth_headers,
+        mock_permission_allow,
+        db_session,
+        sample_vendor,
+    ):
+        from models.changelog import Changelog
+
+        resp = client.put(
+            f"{API}/vendors/{sample_vendor.id}",
+            json={"name": "Updated Vendor"},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 200
+        rows = (
+            db_session.query(Changelog)
+            .filter(Changelog.objectId == sample_vendor.id)
+            .all()
+        )
+        assert len(rows) == 1
+        assert "Updated Vendor" in rows[0].valueNew
+
+    def test_denied_update_writes_no_changelog(
+        self, client, auth_headers, db_session, sample_vendor
+    ):
+        """Without mock_permission_allow, vendors_update is denied."""
+        from models.changelog import Changelog
+
+        resp = client.put(
+            f"{API}/vendors/{sample_vendor.id}",
+            json={"name": "Forged"},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 403
+        rows = (
+            db_session.query(Changelog)
+            .filter(Changelog.objectId == sample_vendor.id)
+            .all()
+        )
+        assert rows == []
+
 
 class TestDeleteVendor:
     """DELETE /vendors/{id} -- delete a vendor."""

@@ -14,6 +14,7 @@ from core.exceptions import (
     PaginationZeroPageError,
 )
 from core.pagination import paginate
+from core.search import SENSITIVE_FIELDS
 from models import GuacamoleConnectionProfile, ObjectPermission, Role
 from models.associations import user_role_association_table
 from schemas.guacamole_connection_profiles import (
@@ -151,8 +152,9 @@ class CRUDGuacamoleConnectionProfile(
         if page < 1:
             raise PaginationZeroPageError()
         skip = page * limit - limit
-        # Check if the provided sort_by attribute exists for the given model
-        if not hasattr(GuacamoleConnectionProfile, sort_by):
+        if sort_by in SENSITIVE_FIELDS or not hasattr(
+            GuacamoleConnectionProfile, sort_by
+        ):
             raise ModelFieldNotFound(
                 field_name=sort_by,
                 model_name=GuacamoleConnectionProfile.__name__,
@@ -203,8 +205,9 @@ class CRUDGuacamoleConnectionProfile(
         if page < 1:
             raise PaginationZeroPageError()
         skip = page * limit - limit
-        # Check if the provided sort_by attribute exists for the given model
-        if not hasattr(GuacamoleConnectionProfile, sort_by):
+        if sort_by in SENSITIVE_FIELDS or not hasattr(
+            GuacamoleConnectionProfile, sort_by
+        ):
             raise ModelFieldNotFound(
                 field_name=sort_by,
                 model_name=GuacamoleConnectionProfile.__name__,

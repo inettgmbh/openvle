@@ -4,6 +4,30 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1](https://github.com/inettgmbh/openvle/compare/v1.1.0...v1.1.1) (2026-12-14)
+
+> **Upgrade note:** `BACKEND_PROXY_IPS` is now passed to the backend container. Take over the `docker-compose.yml` of this release or add `BACKEND_PROXY_IPS: ${BACKEND_PROXY_IPS:-*}` under `environment` of the backend service, and check the value before updating: the backend then trusts `X-Forwarded-*` headers only from the listed addresses.
+
+### 🐛 Bug Fixes
+
+* **auth:** refuse inactive LDAP users at login KVS-903
+* **deps:** update backend dependencies with security fixes KVS-899
+* **deps:** update frontend dependencies with security fixes KVS-899
+* **docker:** pass BACKEND_PROXY_IPS to the backend container KVS-905
+* **docker:** run the migrations before every service starts KVS-905
+* **events:** send the pre-start mail on the roll-out date KVS-904
+* **security:** keep credential fields out of search, sort and change log KVS-900
+* **security:** sanitize markdown before rendering it KVS-901
+
+### 📝 Docs
+
+* **changelog:** add 1.1.0 and 1.1.1 to the changelog page KVS-899
+* **security:** add security policy, docs page and security.txt KVS-902
+
+### 🔧 Miscellaneous Chores
+
+* **deps:** update docs dependencies and Docusaurus to 3.10.2 KVS-899
+
 ## [1.1.0](https://github.com/inettgmbh/openvle/compare/v1.0.2...v1.1.0) (2026-11-06)
 
 ### 🎉 Features
